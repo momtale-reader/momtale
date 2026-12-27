@@ -101,6 +101,7 @@ function build(){
       hd.className='chaphead l'+e.l;
       hd.textContent=e.t;
       tgt.parentNode.insertBefore(hd,tgt);
+      e.hd=hd;
     });
   }
   // WORDS are already in document order, which is time order
@@ -173,6 +174,17 @@ function paintProgress(t){
 }
 
 /* ---------- highlight ---------- */
+function scrollToEl(el,off){
+  if(!el) return;
+  const rr=reader.getBoundingClientRect(), er=el.getBoundingClientRect();
+  const top=Math.max(0, reader.scrollTop+(er.top-rr.top)-(off===undefined?10:off));
+  reader.scrollTo({top:top,behavior:'smooth'});
+}
+function jumpTo(t,hd){
+  const i=sentIndexFor(t);
+  const s=SENT[i];
+  scrollToEl(hd || (s?s.el:null));
+}
 function ensureVisible(el){
   const rr=reader.getBoundingClientRect(), er=el.getBoundingClientRect();
   const band=rr.height*0.26;
@@ -436,7 +448,7 @@ function renderPanel(){
       const ago=Math.round((Date.now()-bm.ts)/60000);
       const sub=ago<60? (ago+' د') : (Math.round(ago/60)+' س');
       bmList.appendChild(mkItem(bm.label, sub,
-        ()=>{ seekGlobal(bm.t,false); closePanel(); reader.scrollTo({top:reader.scrollTop,behavior:'smooth'}); },
+        ()=>{ seekGlobal(bm.t,false); closePanel(); requestAnimationFrame(()=>jumpTo(bm.t)); },
         ()=>delBm(i), i===0));
     });
   }
@@ -450,7 +462,7 @@ function renderPanel(){
       b.type='button';
       b.className='tocrow l'+e.l+(i===cur?' on':'');
       b.textContent=e.t;
-      b.addEventListener('click',()=>{ seekGlobal(e.g+0.05,false); closePanel(); });
+      b.addEventListener('click',()=>{ seekGlobal(e.g+0.05,false); closePanel(); requestAnimationFrame(()=>jumpTo(e.g+0.05,e.hd)); });
       tl.appendChild(b);
       if(i===cur) activeTocRow=b;
     });
