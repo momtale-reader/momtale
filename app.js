@@ -1,11 +1,16 @@
 (function(){
 'use strict';
 const B=window.BOOK, parts=B.parts;
-const off=[]; let acc=0;
-parts.forEach(p=>{off.push(acc); acc+=p.dur;});
-const TOTAL=acc;
-
 let SEG=window.SEGMENTS;
+// part offsets come from the audio files themselves (s01-s03, s04-s06, s07-s09, s10-s12),
+// so the timeline is continuous by construction and never drifts from the real durations.
+const off=[];
+if(SEG && SEG.length){
+  for(let i=0;i<parts.length;i++){ off.push(SEG[i*3]?SEG[i*3][0]:0); }
+}else{
+  let acc=0; parts.forEach(p=>{off.push(acc); acc+=p.dur;});
+}
+const TOTAL = (SEG && SEG.length) ? SEG[SEG.length-1][1] : parts.reduce((a,p)=>a+p.dur,0);
 if(!SEG) SEG=parts.map((p,i)=>[off[i],off[i]+p.dur,'audio/part'+(i+1)+'.mp3']);
 const segStarts=SEG.map(s=>s[0]);
 const TOCG=(window.TOC||[]).map(e=>({t:e.t,l:e.l,g:(off[e.p-1]!==undefined?off[e.p-1]:(SEG[e.p-1]?SEG[e.p-1][0]:0))+e.s})).sort((x,y)=>x.g-y.g);
