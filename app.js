@@ -205,6 +205,7 @@ function startLoop(){ cancelAnimationFrame(rafId); rafId=requestAnimationFrame(t
 
 /* ---------- jump-back pill ---------- */
 function updateJump(){
+  if(panel && !panel.hidden) { try{ nowBox.textContent='أنت الآن عند '+labelFor(gt()); }catch(e){} }
   if(!started || curSent<0 || !SENT[curSent]){ jumpBtn.classList.remove('show'); return; }
   const rr=reader.getBoundingClientRect(), er=SENT[curSent].el.getBoundingClientRect();
   const outside = er.bottom < rr.top+10 || er.top > rr.bottom-10;
@@ -264,7 +265,7 @@ let prefetched=-1;
 function prefetchNext(t){
   const i=segIndexFor(t);
   if(i+1>=SEG.length || prefetched===i+1) return;
-  if(SEG[i][1]-t<25){ prefetched=i+1; try{ fetch(SEG[i+1][2],{headers:{Range:'bytes=0-1'}}).catch(()=>{}); }catch(e){} }
+  if(SEG[i][1]-t<30){ prefetched=i+1; try{ const w=new Audio(); w.preload='auto'; w.src=SEG[i+1][2]; w.load(); }catch(e){} }
 }
 /* buffering state on the play button */
 function setBuffering(on){ playBtn.classList.toggle('buffering',!!on); }
@@ -362,6 +363,71 @@ function showResume(t){
   setTimeout(hideResume,12000);
 }
 function hideResume(){ resumeBox.classList.add('out'); setTimeout(()=>{resumeBox.hidden=true;resumeBox.classList.remove('out');},400); }
+
+
+/* ---------- index panel & bookmarks ---------- */
+const BK='mbf.bm.v1';
+const panel=document.getElementById('panel'), scrim=document.getElementById('scrim');
+const nowBox=document.getElementById('nowBox'), bmList=document.getElementById('bmList');
+const partsList=document.getElementById('partsList');
+const tocBtn=document.getElementById('tocBtn'), bmBtn=document.getElementById('bmBtn');
+
+function loadBm(){ try{ return JSON.parse(localStorage.getItem(BK)||'[]'); }catch(e){ return []; } }
+function saveBm(a){ try{ localStorage.setItem(BK, JSON.stringify(a.slice(0,50))); }catch(e){} }
+function pageAt(t){ const s=SENT[sentIndexFor(t)]; return (s&&s.page)?s.page:null; }
+function labelFor(t){ const p=pageAt(t); return (p? 'صفحة '+ar(p)+' · ':'')+fmt(t); }
+function addBm(){ const a=loadBm(); a.unshift({t:Math.round(gt()*10)/10, label:labelFor(gt()), ts:Date.now()}); saveBm(a); renderPanel(); }
+function delBm(i){ const a=loadBm(); a.splice(i,1); saveBm(a); renderPanel(); }
+
+function mkItem(label, sub, onGo, onDel, active){
+  const row=document.createElement('div'); row.className='item'+(active?' active':'');
+  const b=document.createElement('button'); b.className='lbl'; b.style.textAlign='start';
+  b.textContent=label; b.onclick=onGo; row.appendChild(b);
+  const t=document.createElement('span'); t.className='t'; t.textContent=sub; row.appendChild(t);
+  if(onDel){ const d=document.createElement('button'); d.className='del'; d.textContent='✕';
+    d.title='حذف'; d.onclick=onDel; row.appendChild(d); }
+  return row;
+}
+
+function renderPanel(){
+  const t=gt();
+  nowBox.textContent='أنت الآن عند '+labelFor(t);
+  bmList.innerHTML='';
+  const bms=loadBm();
+  if(!bms.length){
+    const e=document.createElement('div'); e.className='item'; e.style.color='var(--muted)';
+    e.textContent='مفيش بوكماركات لسه.'; bmList.appendChild(e);
+  }else{
+    bms.forEach((bm,i)=>{
+      const ago=Math.round((Date.now()-bm.ts)/60000);
+      const sub=ago<60? (ago+' د') : (Math.round(ago/60)+' س');
+      bmList.appendChild(mkItem(bm.label, sub,
+        ()=>{ seekGlobal(bm.t,false); closePanel(); reader.scrollTo({top:reader.scrollTop,behavior:'smooth'}); },
+        ()=>delBm(i), i===0));
+    });
+  }
+  partsList.innerHTML='';
+  parts.forEach((p,i)=>{
+    const first=p.u.find(u=>u[3]);
+    const label='الجزء '+['الأول','الثاني','الثالث','الرابع','الخامس'][i]+(first?(' · صفحة '+ar(first[3])):'');
+    partsList.appendChild(mkItem(label, fmt(off[i]), ()=>{ seekGlobal(off[i]+0.05,false); closePanel(); }, null, false));
+  });
+}
+
+function openPanel(){ renderPanel(); panel.hidden=false; scrim.hidden=false;
+  requestAnimationFrame(()=>{ panel.classList.add('open'); scrim.classList.add('show'); }); }
+function closePanel(){ panel.classList.remove('open'); scrim.classList.remove('show');
+  setTimeout(()=>{ panel.hidden=true; scrim.hidden=true; },260); }
+
+tocBtn.addEventListener('click',e=>{ e.stopPropagation(); panel.hidden?openPanel():closePanel(); });
+document.getElementById('panelClose').addEventListener('click',closePanel);
+scrim.addEventListener('click',closePanel);
+bmBtn.addEventListener('click',e=>{ e.stopPropagation(); addBm();
+  bmBtn.classList.add('on'); setTimeout(()=>bmBtn.classList.remove('on'),600);
+  const d=document.createElement('div'); d.className='resume'; d.style.zIndex=25;
+  d.textContent='اتحفظ بوكمارك · '+labelFor(gt()); document.body.appendChild(d);
+  setTimeout(()=>{ d.classList.add('out'); setTimeout(()=>d.remove(),400); },1800); });
+document.getElementById('bmAdd').addEventListener('click',()=>{ addBm(); });
 
 /* ---------- boot ---------- */
 build();
