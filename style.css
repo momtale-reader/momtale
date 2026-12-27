@@ -164,6 +164,7 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
 }
 .speed:hover{background:rgba(80,62,30,.06);color:var(--ink)}
 
+.menu[hidden]{display:none}
 .menu{
   position:absolute;bottom:72px;inset-inline-end:14px;
   background:#fffdf7;border:1px solid rgba(80,62,30,.12);border-radius:14px;
