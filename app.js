@@ -193,7 +193,7 @@ function scrollToEl(el,off){
     off=(cb?cb.getBoundingClientRect().bottom-rr.top:0)+10;
   }
   const top=Math.max(0, reader.scrollTop+(er.top-rr.top)-off);
-  reader.scrollTo({top:top,behavior:'smooth'});
+  reader.scrollTo({top:top,behavior:'auto'});
 }
 function jumpTo(t,hd){
   const i=sentIndexFor(t);
