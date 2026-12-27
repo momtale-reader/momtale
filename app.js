@@ -221,7 +221,7 @@ function tick(){
 function startLoop(){ cancelAnimationFrame(rafId); rafId=requestAnimationFrame(tick); }
 
 /* ---------- sticky chapter bar ---------- */
-let chap1=null, chap2=null, cb1El=null, cb2El=null, chapBarEl=null;
+let chap1=null, chap2=null, cb1El=null, cb2El=null, chapBarEl=null, lastChapH=-1;
 function updateChap(t){
   if(!chapBarEl){ chapBarEl=document.getElementById('chapbar'); cb1El=document.getElementById('cb1'); cb2El=document.getElementById('cb2'); }
   if(!chapBarEl) return;
@@ -233,6 +233,8 @@ function updateChap(t){
   if(!l1) l1=TOCG[0].t;
   if(l1!==chap1){ chap1=l1; cb1El.textContent=l1; }
   if(l2!==chap2){ chap2=l2; cb2El.textContent=l2; }
+  const hh=chapBarEl.offsetHeight;
+  if(hh!==lastChapH){ lastChapH=hh; document.documentElement.style.setProperty('--chap-h',hh+'px'); }
 }
 
 /* ---------- jump-back pill ---------- */
