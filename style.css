@@ -31,7 +31,7 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
   height:calc(58px + env(safe-area-inset-top));
   padding:env(safe-area-inset-top) 12px 0;
   display:flex;align-items:center;justify-content:space-between;gap:8px;
-  background:linear-gradient(to bottom,var(--paper) 0,var(--paper) 66%,rgba(250,247,239,.9) 84%,rgba(250,247,239,0) 100%);
+  background:var(--paper);
   pointer-events:none;
 }
 #top .tools{display:flex;align-items:center;gap:2px;pointer-events:auto}
@@ -295,7 +295,7 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
 @media (min-width:760px){
   :root{--fs:1.42rem;--lh:2.06;--measure:42rem}
   #top{height:58px;padding-top:0;padding-left:24px;padding-right:24px}
-  #flow{padding:88px 34px 46px}
+  #flow{padding:calc(74px + var(--chap-h,0px)) 34px 46px}
   #bar{padding:0}
   .bar-inner{background:#fbf8f1;border-top:1px solid var(--rule);box-shadow:none}
   .track{height:26px}
@@ -318,17 +318,17 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
 .chapbar{
   position:fixed;left:0;right:0;z-index:5;pointer-events:none;
   top:calc(58px + env(safe-area-inset-top));
-  padding:0 20px;
-  background:linear-gradient(to bottom,var(--paper) 0,var(--paper) 74%,rgba(250,247,239,.72) 89%,rgba(250,247,239,0) 100%);
+  padding:9px 20px 0;
+  background:var(--paper);
 }
 .chapbar[hidden]{display:none}
-.chapbar .cbin{padding:1px 0 7px;border-bottom:1px solid var(--rule)}
+.chapbar .cbin{padding:0 0 9px;border-bottom:1px solid var(--rule)}
 .chapbar .cb1{
-  font-family:var(--sans);font-size:.78rem;line-height:1.35;color:var(--ink-2);
+  font-family:var(--sans);font-size:.78rem;line-height:1.45;color:var(--ink-2);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .chapbar .cb2{
-  font-family:var(--sans);font-size:.71rem;line-height:1.35;color:var(--muted);margin-top:1px;
+  font-family:var(--sans);font-size:.7rem;line-height:1.45;color:var(--muted);margin-top:3px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .chapbar .cb2:empty{display:none}
