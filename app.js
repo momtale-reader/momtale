@@ -177,7 +177,11 @@ function paintProgress(t){
 function scrollToEl(el,off){
   if(!el) return;
   const rr=reader.getBoundingClientRect(), er=el.getBoundingClientRect();
-  const top=Math.max(0, reader.scrollTop+(er.top-rr.top)-(off===undefined?10:off));
+  if(off===undefined){
+    const cb=document.getElementById('chapbar');
+    off=(cb?cb.getBoundingClientRect().bottom-rr.top:0)+10;
+  }
+  const top=Math.max(0, reader.scrollTop+(er.top-rr.top)-off);
   reader.scrollTo({top:top,behavior:'smooth'});
 }
 function jumpTo(t,hd){
