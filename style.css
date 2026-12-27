@@ -318,17 +318,17 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
 .chapbar{
   position:fixed;left:0;right:0;z-index:5;pointer-events:none;
   top:calc(58px + env(safe-area-inset-top));
-  padding:9px 20px 0;
+  padding:12px 20px 0;
   background:var(--paper);
 }
 .chapbar[hidden]{display:none}
-.chapbar .cbin{padding:0 0 9px;border-bottom:1px solid var(--rule)}
+.chapbar .cbin{padding:0 0 11px;border-bottom:1px solid var(--rule)}
 .chapbar .cb1{
-  font-family:var(--sans);font-size:.78rem;line-height:1.45;color:var(--ink-2);
+  font-family:var(--sans);font-size:.8rem;line-height:1.45;color:var(--ink-2);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .chapbar .cb2{
-  font-family:var(--sans);font-size:.7rem;line-height:1.45;color:var(--muted);margin-top:3px;
+  font-family:var(--sans);font-size:.7rem;line-height:1.45;color:var(--muted);margin-top:4px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .chapbar .cb2:empty{display:none}
