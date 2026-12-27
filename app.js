@@ -8,6 +8,8 @@ const TOTAL=acc;
 let SEG=window.SEGMENTS;
 if(!SEG) SEG=parts.map((p,i)=>[off[i],off[i]+p.dur,'audio/part'+(i+1)+'.mp3']);
 const segStarts=SEG.map(s=>s[0]);
+const TOCG=(window.TOC||[]).map(e=>({t:e.t,l:e.l,g:(off[e.p-1]!==undefined?off[e.p-1]:(SEG[e.p-1]?SEG[e.p-1][0]:0))+e.s})).sort((x,y)=>x.g-y.g);
+function tocIndexFor(t){ let lo=0,hi=TOCG.length-1,ans=-1; while(lo<=hi){const m=(lo+hi)>>1; if(TOCG[m].g<=t){ans=m;lo=m+1;}else hi=m-1;} return ans; }
 
 const flow=document.getElementById('flow'), reader=document.getElementById('reader');
 const pageNum=document.getElementById('pageNum'), fill=document.getElementById('fill');
@@ -87,6 +89,20 @@ function build(){
     });
   });
   flow.appendChild(frag);
+  // chapter headings inside the reading flow
+  if(TOCG.length && SENT.length){
+    TOCG.forEach(e=>{
+      if(e.l>2) return;
+      let lo=0,hi=SENT.length;
+      while(lo<hi){const m=(lo+hi)>>1; if(SENT[m].a<e.g) lo=m+1; else hi=m;}
+      const tgt=SENT[lo]?SENT[lo].el:null;
+      if(!tgt||!tgt.parentNode) return;
+      const hd=document.createElement('div');
+      hd.className='chaphead l'+e.l;
+      hd.textContent=e.t;
+      tgt.parentNode.insertBefore(hd,tgt);
+    });
+  }
   // WORDS are already in document order, which is time order
   ttot.textContent=fmt(TOTAL);
 }
@@ -169,6 +185,7 @@ function ensureVisible(el){
 function render(force){
   const t=gt();
   paintProgress(t);
+  updateChap(t);
   const si=sentIndexFor(t);
   if(si!==curSent){
     if(lastSentEl) lastSentEl.classList.remove('cur');
@@ -202,6 +219,21 @@ function tick(){
   rafId=requestAnimationFrame(tick);
 }
 function startLoop(){ cancelAnimationFrame(rafId); rafId=requestAnimationFrame(tick); }
+
+/* ---------- sticky chapter bar ---------- */
+let chap1=null, chap2=null, cb1El=null, cb2El=null, chapBarEl=null;
+function updateChap(t){
+  if(!chapBarEl){ chapBarEl=document.getElementById('chapbar'); cb1El=document.getElementById('cb1'); cb2El=document.getElementById('cb2'); }
+  if(!chapBarEl) return;
+  if(!TOCG.length){ chapBarEl.hidden=true; return; }
+  if(chapBarEl.hidden) chapBarEl.hidden=false;
+  const i=Math.max(0,tocIndexFor(t));
+  let l1='',l2='';
+  for(let k=i;k>=0;k--){ const e=TOCG[k]; if(e.l===1){ l1=e.t; break; } if(e.l===2 && !l2) l2=e.t; }
+  if(!l1) l1=TOCG[0].t;
+  if(l1!==chap1){ chap1=l1; cb1El.textContent=l1; }
+  if(l2!==chap2){ chap2=l2; cb2El.textContent=l2; }
+}
 
 /* ---------- jump-back pill ---------- */
 function updateJump(){
@@ -369,7 +401,7 @@ function hideResume(){ resumeBox.classList.add('out'); setTimeout(()=>{resumeBox
 const BK='mbf.bm.v1';
 const panel=document.getElementById('panel'), scrim=document.getElementById('scrim');
 const nowBox=document.getElementById('nowBox'), bmList=document.getElementById('bmList');
-const partsList=document.getElementById('partsList');
+let activeTocRow=null;
 const tocBtn=document.getElementById('tocBtn'), bmBtn=document.getElementById('bmBtn');
 
 function loadBm(){ try{ return JSON.parse(localStorage.getItem(BK)||'[]'); }catch(e){ return []; } }
@@ -406,16 +438,26 @@ function renderPanel(){
         ()=>delBm(i), i===0));
     });
   }
-  partsList.innerHTML='';
-  parts.forEach((p,i)=>{
-    const first=p.u.find(u=>u[3]);
-    const label='الجزء '+['الأول','الثاني','الثالث','الرابع','الخامس'][i]+(first?(' · صفحة '+ar(first[3])):'');
-    partsList.appendChild(mkItem(label, fmt(off[i]), ()=>{ seekGlobal(off[i]+0.05,false); closePanel(); }, null, false));
-  });
+  const tl=document.getElementById('tocList');
+  activeTocRow=null;
+  if(tl){
+    tl.innerHTML='';
+    const cur=tocIndexFor(t);
+    TOCG.forEach((e,i)=>{
+      const b=document.createElement('button');
+      b.type='button';
+      b.className='tocrow l'+e.l+(i===cur?' on':'');
+      b.textContent=e.t;
+      b.addEventListener('click',()=>{ seekGlobal(e.g+0.05,false); closePanel(); });
+      tl.appendChild(b);
+      if(i===cur) activeTocRow=b;
+    });
+  }
 }
 
 function openPanel(){ renderPanel(); panel.hidden=false; scrim.hidden=false;
-  requestAnimationFrame(()=>{ panel.classList.add('open'); scrim.classList.add('show'); }); }
+  requestAnimationFrame(()=>{ panel.classList.add('open'); scrim.classList.add('show');
+    if(activeTocRow){ try{ activeTocRow.scrollIntoView({block:'center'}); }catch(e){} } }); }
 function closePanel(){ panel.classList.remove('open'); scrim.classList.remove('show');
   setTimeout(()=>{ panel.hidden=true; scrim.hidden=true; },260); }
 

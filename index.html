@@ -27,6 +27,13 @@
   <div class="pageinfo"><span id="pageNum">—</span></div>
 </header>
 
+<div id="chapbar" class="chapbar">
+  <div class="cbin">
+    <div class="cb1" id="cb1"></div>
+    <div class="cb2" id="cb2"></div>
+  </div>
+</div>
+
 <div id="scrim" class="scrim" hidden></div>
 <aside id="panel" class="panel" hidden>
   <div class="grab"></div>
@@ -44,8 +51,8 @@
       <button id="bmAdd" class="addbtn">+ بوكمارك عند المكان الحالي</button>
     </div>
     <div class="sect">
-      <div class="sect-title">أجزاء الكتاب</div>
-      <div id="partsList" class="list"></div>
+      <div class="sect-title">الفهرس</div>
+      <div id="tocList" class="list toc"></div>
     </div>
   </div>
 </aside>
@@ -99,7 +106,9 @@
 <script>
 (function(){
   var b=document.getElementById('bar'), r=document.documentElement;
-  function set(){ r.style.setProperty('--bar-h', b.offsetHeight+'px'); }
+  var cb=document.getElementById('chapbar');
+  function set(){ r.style.setProperty('--bar-h', b.offsetHeight+'px');
+    r.style.setProperty('--chap-h', (cb && cb.offsetHeight || 0)+'px'); }
   set(); addEventListener('resize', set); addEventListener('orientationchange', function(){setTimeout(set,120)});
   if(window.ResizeObserver) new ResizeObserver(set).observe(b);
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(set);
@@ -107,6 +116,7 @@
 </script>
 <script src="segments.js"></script>
 <script src="data/book.js"></script>
+<script src="data/toc.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
