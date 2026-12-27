@@ -144,7 +144,7 @@ function seekGlobal(t,play){
 function paintProgress(t){
   const pct=Math.min(100,Math.max(0,t/TOTAL*100));
   fill.style.width=pct.toFixed(3)+'%';
-  if(knob) knob.style.insetInlineStart=pct.toFixed(3)+'%';
+  if(knob) knob.style.insetInlineStart='calc('+pct.toFixed(3)+'% - '+(pct/100*11).toFixed(2)+'px)';
   // buffered
   let bufEnd=0;
   try{
