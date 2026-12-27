@@ -130,8 +130,18 @@ function wordIndexFor(t){
 const audio=new Audio();
 audio.preload='metadata';
 let pendingPlay=false;
+let pendingT=null, pendingAt=0;   // intended position while a seek into a not-yet-loaded file is in flight
 
-function gt(){ return curSeg<0?0:(SEG[curSeg][0]+(audio.currentTime||0)); }
+function rawT(){ return curSeg<0?0:(SEG[curSeg][0]+(audio.currentTime||0)); }
+function gt(){
+  const raw=rawT();
+  if(pendingT!==null){
+    if(Math.abs(raw-pendingT)<=2){ pendingT=null; return raw; }
+    if(Date.now()-pendingAt>8000){ pendingT=null; return raw; }
+    return pendingT;
+  }
+  return raw;
+}
 
 function loadSeg(i,cb){
   if(curSeg===i && audio.src){ if(cb)cb(); return; }
@@ -150,6 +160,7 @@ function applyTime(local,play){
 function seekGlobal(t,play){
   t=Math.max(0,Math.min(TOTAL-0.4,t));
   const i=segIndexFor(t), local=Math.max(0,t-SEG[i][0]);
+  pendingT=t; pendingAt=Date.now();
   window.__lastSeek=t;
   if(i!==curSeg){ curSeg=i; audio.src=SEG[i][2]; audio.load(); }
   applyTime(local,play);
@@ -311,6 +322,8 @@ audio.addEventListener('ended',()=>{
   else { playing=false; playBtn.classList.remove('playing'); }
 });
 audio.addEventListener('error',()=>{ /* keep silent, the bar stays usable */ });
+audio.addEventListener('seeked',()=>{ if(!playing) render(true); });
+audio.addEventListener('loadedmetadata',()=>{ if(!playing) render(true); });
 let prefetched=-1;
 function prefetchNext(t){
   const i=segIndexFor(t);
