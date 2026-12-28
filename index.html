@@ -10,12 +10,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1f9335f">
+<link rel="stylesheet" href="style.css?v=amb1">
+<link rel="stylesheet" href="ambience.css?v=amb1">
 </head>
 <body>
 
 <header id="top">
   <div class="tools">
+    <button id="ambBtn" class="hbtn" aria-label="الصوت المحيط" title="الصوت المحيط">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 10v4M8 6.5v11M12 4.5v15M16 8v8M20 10.5v3"/></svg>
+    </button>
     <button id="tocBtn" class="hbtn" aria-label="الفهرس">
       <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h11"/></svg>
     </button>
@@ -97,6 +101,8 @@
 
       <div class="time"><span id="tcur">٠٠:٠٠</span><span class="sep">/</span><span id="ttot">٠٠:٠٠</span></div>
 
+      <div class="pagechip" id="pageChip">ص —</div>
+
       <button id="speedBtn" class="speed" aria-label="سرعة التشغيل"><span id="speedLbl">١×</span></button>
       <div class="menu" id="speedMenu" hidden></div>
     </div>
@@ -117,6 +123,7 @@
 <script src="segments.js?v=newoff"></script>
 <script src="data/book.js"></script>
 <script src="data/toc.js"></script>
-<script src="app.js?v=newoff"></script>
+<script src="ambience.js?v=amb1"></script>
+<script src="app.js?v=amb1"></script>
 </body>
 </html>

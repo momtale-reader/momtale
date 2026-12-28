@@ -18,6 +18,7 @@ function tocIndexFor(t){ let lo=0,hi=TOCG.length-1,ans=-1; while(lo<=hi){const m
 
 const flow=document.getElementById('flow'), reader=document.getElementById('reader');
 const pageNum=document.getElementById('pageNum'), fill=document.getElementById('fill');
+const pageChip=document.getElementById('pageChip');
 const bufEl=document.getElementById('buf'), knob=document.getElementById('knob');
 const track=document.getElementById('track'), tip=document.getElementById('tip');
 const tcur=document.getElementById('tcur'), ttot=document.getElementById('ttot');
@@ -30,7 +31,7 @@ const resumeGo=document.getElementById('resumeGo'), resumeStart=document.getElem
 let SENT=[], WORDS=[];
 let curSent=-1, curWord=-1, curSeg=-1, started=false, playing=false, dragging=false;
 let lastSentEl=null, lastWordEl=null;
-let lastPage=null, userScrolledAt=0, rafId=0;
+let lastPage=null, userScrolledAt=0, autoScrollAt=0, rafId=0;
 
 const AR='٠١٢٣٤٥٦٧٨٩';
 const ar=n=>String(n).replace(/\d/g,d=>AR[+d]);
@@ -198,6 +199,7 @@ function scrollToEl(el,off){
     off=(cb?cb.getBoundingClientRect().bottom-rr.top:0)+10;
   }
   const top=Math.max(0, reader.scrollTop+(er.top-rr.top)-off);
+  autoScrollAt=Date.now()+1400;
   reader.scrollTo({top:top,behavior:'instant'});
 }
 function jumpTo(t,hd){
@@ -206,11 +208,14 @@ function jumpTo(t,hd){
   scrollToEl(hd || (s?s.el:null));
 }
 function ensureVisible(el){
+  // never pull the page back while he is reading somewhere else
+  if(Date.now()-userScrolledAt<7000) return;
   const rr=reader.getBoundingClientRect(), er=el.getBoundingClientRect();
   const band=rr.height*0.26;
   const offTop=er.top-rr.top;
   if(offTop<band || er.bottom>rr.bottom-band*0.7){
     const target=Math.max(0, reader.scrollTop+offTop-rr.height*0.32);
+    autoScrollAt=Date.now()+1400;
     reader.scrollTo({top:target,behavior:'smooth'});
   }
 }
@@ -228,6 +233,7 @@ function render(force){
       if(started && !dragging) ensureVisible(rec.el);
       if(rec.page && rec.page!==lastPage){
         lastPage=rec.page; pageNum.textContent=ar(rec.page);
+        if(pageChip) pageChip.textContent='ص '+ar(rec.page);
         pageNum.classList.add('flip');
         setTimeout(()=>pageNum.classList.remove('flip'),260);
       }
@@ -275,7 +281,7 @@ function updateJump(){
   if(!started || curSent<0 || !SENT[curSent]){ jumpBtn.classList.remove('show'); return; }
   const rr=reader.getBoundingClientRect(), er=SENT[curSent].el.getBoundingClientRect();
   const outside = er.bottom < rr.top+10 || er.top > rr.bottom-10;
-  jumpBtn.classList.toggle('show', outside && !playing);
+  jumpBtn.classList.toggle('show', outside);
 }
 
 /* ---------- storage ---------- */
@@ -361,16 +367,19 @@ function fracFromEvent(e){
   const x=(e.touches?e.touches[0].clientX:e.clientX);
   return Math.min(1,Math.max(0,(r.right-x)/r.width));
 }
-let wasPlaying=false;
+let wasPlaying=false, lastFrac=0;
 function scrubStart(e){
   dragging=true; wasPlaying=!audio.paused; track.classList.add('drag');
+  try{ track.setPointerCapture(e.pointerId); }catch(_){}
   audio.pause(); scrubMove(e);
-  window.addEventListener('pointermove',scrubMove);
-  window.addEventListener('pointerup',scrubEnd);
+  track.addEventListener('pointermove',scrubMove);
+  track.addEventListener('pointerup',scrubEnd);
+  track.addEventListener('pointercancel',scrubEnd);
 }
 function scrubMove(e){
   if(!dragging) return;
   const f=fracFromEvent(e), t=f*TOTAL;
+  lastFrac=f;
   paintProgress(t);
   const r=track.getBoundingClientRect();
   tip.style.insetInlineStart=(f*100).toFixed(2)+'%';
@@ -379,9 +388,11 @@ function scrubMove(e){
 function scrubEnd(e){
   if(!dragging) return;
   dragging=false; track.classList.remove('drag');
-  window.removeEventListener('pointermove',scrubMove);
-  window.removeEventListener('pointerup',scrubEnd);
-  const f=fracFromEvent(e);
+  track.removeEventListener('pointermove',scrubMove);
+  track.removeEventListener('pointerup',scrubEnd);
+  track.removeEventListener('pointercancel',scrubEnd);
+  try{ track.releasePointerCapture(e.pointerId); }catch(_){}
+  const f=(e && e.type!=='pointercancel' && (e.clientX||e.touches)) ? fracFromEvent(e) : lastFrac;
   seekGlobal(f*TOTAL, wasPlaying);
 }
 track.addEventListener('pointerdown',e=>{ e.preventDefault(); scrubStart(e); });
@@ -390,7 +401,7 @@ track.addEventListener('pointerdown',e=>{ e.preventDefault(); scrubStart(e); });
 flow.addEventListener('click',e=>{
   const w=e.target.closest('.w'); if(!w) return;
   const t=parseFloat(w.dataset.t);
-  started=true;
+  started=true; userScrolledAt=0;
   w.classList.add('flash');
   setTimeout(()=>w.classList.remove('flash'),480);
   seekGlobal(t,true);
@@ -398,6 +409,8 @@ flow.addEventListener('click',e=>{
 
 jumpBtn.addEventListener('click',()=>{
   const rec=SENT[curSent]; if(!rec) return;
+  userScrolledAt=0;
+  autoScrollAt=Date.now()+1400;
   const rr=reader.getBoundingClientRect(), er=rec.el.getBoundingClientRect();
   reader.scrollTo({top:Math.max(0,reader.scrollTop+(er.top-rr.top)-rr.height*0.32),behavior:'smooth'});
 });
@@ -412,15 +425,16 @@ window.addEventListener('keydown',e=>{
   else if(e.key==='Escape'){ closeMenu(); }
 });
 
-/* touch: vertical swipe = page turn */
-let tx=0,ty=0,tt=0;
-reader.addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY;tt=Date.now();},{passive:true});
-reader.addEventListener('touchend',e=>{
-  const t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty,dt=Date.now()-tt;
-  if(dt<600 && Math.abs(dy)>64 && Math.abs(dy)>Math.abs(dx)*1.5) scrollByPage(dy<0?1:-1);
-},{passive:true});
+/* touch: native scrolling stays native. Any manual scroll pauses the auto-follow for a while,
+   so the page no longer fights the finger while the audio is playing. */
+reader.addEventListener('pointerdown',()=>{ userScrolledAt=Date.now(); },{passive:true});
+reader.addEventListener('touchstart',()=>{ userScrolledAt=Date.now(); },{passive:true});
+reader.addEventListener('wheel',()=>{ userScrolledAt=Date.now(); },{passive:true});
 
-reader.addEventListener('scroll',()=>{ updateJump(); },{passive:true});
+reader.addEventListener('scroll',()=>{
+  if(Date.now()>autoScrollAt) userScrolledAt=Date.now();
+  updateJump();
+},{passive:true});
 
 /* resume toast */
 function showResume(t){
